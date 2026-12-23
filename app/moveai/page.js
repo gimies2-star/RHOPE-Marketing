@@ -164,6 +164,9 @@ export default function MoveAIPage() {
 
   return (
     <div style={styles.page}>
+      {/* CRT/terminal texture — mirrors the "tela de tubo" scanline feel from the código style */}
+      <div style={styles.scanlines} aria-hidden="true" />
+
       {/* NAV */}
       <nav style={{ ...styles.nav, ...(navSolid ? styles.navSolid : {}) }}>
         <img src="/moveai/logo.png" alt="MoveAI" style={styles.navLogo} />
@@ -184,20 +187,23 @@ export default function MoveAIPage() {
 
             <div className={`fadeUp ${heroIn ? 'in' : ''}`} style={{ transitionDelay: '90ms' }}>
               <div style={styles.eyebrow}>
+                <span style={styles.eyebrowBracket}>[</span>
                 <span style={styles.eyebrowDot} />
+                <span style={styles.eyebrowBracket}>]</span>
                 MOVEAI · INTENSIVÃO AO VIVO
               </div>
             </div>
 
             <h1 style={styles.h1}>
               <span className={`fadeUp ${heroIn ? 'in' : ''}`} style={{ transitionDelay: '180ms' }}>
-                <span style={{ color: CREAM }}>INTENSIVÃO DE</span>
+                <span className="typeLine" style={{ color: CREAM, animationDelay: '180ms' }}>INTENSIVÃO DE</span>
               </span>
               <span className={`fadeUp ${heroIn ? 'in' : ''}`} style={{ transitionDelay: '270ms' }}>
-                <span style={{ color: CREAM }}>PRODUTIVIDADE</span>
+                <span className="typeLine" style={{ color: CREAM, animationDelay: '270ms' }}>PRODUTIVIDADE</span>
               </span>
               <span className={`fadeUp ${heroIn ? 'in' : ''}`} style={{ transitionDelay: '360ms' }}>
-                <span style={{ color: ORANGE }}>COM IA</span>
+                <span className="typeLine" style={{ color: ORANGE, animationDelay: '360ms' }}>COM IA</span>
+                <span className="cursorBlink" aria-hidden="true" />
               </span>
             </h1>
 
@@ -276,7 +282,9 @@ export default function MoveAIPage() {
         <ScrollFade style={{ textAlign: 'center' }}>
           <div style={{ ...styles.sectionLabel, justifyContent: 'center', display: 'flex' }}>O QUE A IA VAI FAZER POR VOCÊ</div>
         </ScrollFade>
-        <OrbitDiagram />
+        <ScrollFade style={{ display: 'flex', justifyContent: 'center' }}>
+          <OrbitDiagram />
+        </ScrollFade>
       </section>
 
       {/* COUNTDOWN */}
@@ -387,11 +395,22 @@ export default function MoveAIPage() {
 
         @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
         @keyframes spin-reverse { from { transform: rotate(0deg); } to { transform: rotate(-360deg); } }
-        .orbitRing { --orbit-r: 128px; animation: spin 32s linear infinite; }
+        .orbitWrap { --orbit-r: 128px; }
+        .orbitRing { animation: spin 32s linear infinite; }
         .orbitLabel { animation: spin-reverse 32s linear infinite; }
         @media (max-width: 560px) {
-          .orbitRing { --orbit-r: 90px; }
+          .orbitWrap { --orbit-r: 90px; }
         }
+
+        /* código style — terminal print-in on the headline, CRT cursor */
+        .typeLine { display: inline-block; clip-path: inset(0 100% 0 0); }
+        .fadeUp.in .typeLine { animation: typeReveal .5s steps(14, end) forwards; }
+        @keyframes typeReveal { to { clip-path: inset(0 0% 0 0); } }
+        .cursorBlink {
+          display: inline-block; width: 0.5ch; height: 0.85em; margin-left: 6px; margin-bottom: -0.1em;
+          background: ${ORANGE}; animation: blink 1s steps(1) infinite;
+        }
+        @keyframes blink { 50% { opacity: 0; } }
       `}</style>
     </div>
   );
@@ -428,9 +447,20 @@ function ValueCarousel() {
                   opacity: rel === 0 ? 1 : 0,
                 }}
               >
-                <div style={styles.cardIndex}>{pad(i + 1)}</div>
-                <div style={styles.cardTitle}>{v.title}</div>
+                <div style={styles.slideBar}>
+                  <span style={{ ...styles.slideDot, background: ORANGE }} />
+                  <span style={{ ...styles.slideDot, background: 'rgba(239,235,224,0.35)' }} />
+                  <span style={{ ...styles.slideDot, background: 'rgba(239,235,224,0.35)' }} />
+                  <span style={styles.slideFileName}>intensivao/{pad(i + 1)}-{v.title.toLowerCase()}.ts</span>
+                </div>
+                <div style={styles.cardIndex}>// PASSO {pad(i + 1)}</div>
+                <div style={styles.cardTitle}>
+                  <span style={{ color: CREAM, opacity: 0.6 }}>function </span>
+                  <span style={{ color: ORANGE }}>{v.title}</span>
+                  <span style={{ color: CREAM, opacity: 0.6 }}>() {'{'}</span>
+                </div>
                 <div style={styles.cardText}>{v.text}</div>
+                <div style={styles.cardBrace}>{'}'}</div>
               </div>
             );
           })}
@@ -456,7 +486,8 @@ function ValueCarousel() {
 function OrbitDiagram() {
   const n = ORBIT_ITEMS.length;
   return (
-    <div style={styles.orbitWrap}>
+    <div className="orbitWrap" style={styles.orbitWrap}>
+      <div style={styles.orbitGuide} />
       <div className="orbitRing" style={styles.orbitRing}>
         {ORBIT_ITEMS.map((label, i) => {
           const angle = (360 / n) * i;
@@ -465,7 +496,9 @@ function OrbitDiagram() {
               key={label}
               style={{ ...styles.orbitNode, transform: `rotate(${angle}deg) translate(var(--orbit-r)) rotate(${-angle}deg)` }}
             >
-              <div className="orbitLabel" style={styles.orbitLabel}>{label}</div>
+              <div className="orbitLabel" style={styles.orbitLabel}>
+                <span style={{ opacity: 0.5 }}>[</span>{label}<span style={{ opacity: 0.5 }}>]</span>
+              </div>
             </div>
           );
         })}
@@ -484,6 +517,11 @@ const styles = {
     fontFamily: "'Oswald', sans-serif",
     overflowX: 'hidden',
     minHeight: '100vh',
+    position: 'relative',
+  },
+  scanlines: {
+    position: 'fixed', inset: 0, pointerEvents: 'none', zIndex: 200, mixBlendMode: 'overlay',
+    backgroundImage: 'repeating-linear-gradient(to bottom, rgba(239,235,224,0.05) 0px, rgba(239,235,224,0.05) 1px, transparent 1px, transparent 3px)',
   },
   nav: {
     position: 'sticky',
@@ -526,6 +564,7 @@ const styles = {
     display: 'flex', alignItems: 'center', gap: 10, marginBottom: 22, textTransform: 'uppercase',
   },
   eyebrowDot: { width: 7, height: 7, borderRadius: '50%', background: ORANGE, boxShadow: `0 0 12px ${ORANGE}` },
+  eyebrowBracket: { color: CREAM, opacity: 0.4, fontWeight: 400 },
   h1: {
     fontFamily: "'Oswald', sans-serif", fontWeight: 700, fontSize: 'clamp(40px, 6vw, 76px)',
     lineHeight: 1.02, letterSpacing: -0.5, margin: '0 0 22px', display: 'flex', flexDirection: 'column',
@@ -565,9 +604,13 @@ const styles = {
   h2: { fontFamily: "'Oswald', sans-serif", fontWeight: 700, fontSize: 'clamp(28px, 4vw, 46px)', lineHeight: 1.12, margin: '0 0 40px', maxWidth: 760 },
   bodyText: { fontSize: 16, lineHeight: 1.7, color: CREAM, opacity: 0.82, maxWidth: 460, marginBottom: 24 },
 
-  cardIndex: { fontFamily: "'Space Mono', monospace", fontSize: 12, color: ORANGE, marginBottom: 18, letterSpacing: 1 },
-  cardTitle: { fontFamily: "'Oswald', sans-serif", fontWeight: 700, fontSize: 22, color: CREAM, marginBottom: 10, letterSpacing: 0.5 },
-  cardText: { fontSize: 14.5, lineHeight: 1.6, color: CREAM, opacity: 0.72 },
+  slideBar: { display: 'flex', alignItems: 'center', gap: 7, marginBottom: 22 },
+  slideDot: { width: 8, height: 8, borderRadius: '50%', display: 'inline-block' },
+  slideFileName: { fontFamily: "'Space Mono', monospace", fontSize: 11, letterSpacing: 0.5, color: CREAM, opacity: 0.4, marginLeft: 8 },
+  cardIndex: { fontFamily: "'Space Mono', monospace", fontSize: 12, color: '#5FBFC4', marginBottom: 10, letterSpacing: 1 },
+  cardTitle: { fontFamily: "'Space Mono', monospace", fontWeight: 700, fontSize: 19, marginBottom: 10, letterSpacing: 0.5 },
+  cardText: { fontSize: 14.5, lineHeight: 1.6, color: CREAM, opacity: 0.72, paddingLeft: 14 },
+  cardBrace: { fontFamily: "'Space Mono', monospace", fontSize: 19, color: CREAM, opacity: 0.6, marginTop: 10 },
 
   carouselWrap: { position: 'relative', minHeight: '110vh' },
   carouselSticky: { position: 'sticky', top: '16vh', display: 'flex', flexDirection: 'column', alignItems: 'center' },
@@ -588,6 +631,11 @@ const styles = {
   carouselDotActive: { background: ORANGE, boxShadow: `0 0 10px ${ORANGE}` },
 
   orbitWrap: { position: 'relative', width: 300, height: 300, margin: '30px auto 0' },
+  orbitGuide: {
+    position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)',
+    width: 'calc(var(--orbit-r) * 2 + 56px)', height: 'calc(var(--orbit-r) * 2 + 56px)',
+    borderRadius: '50%', border: '1px dashed rgba(217,106,50,0.3)',
+  },
   orbitRing: { position: 'absolute', inset: 0 },
   orbitNode: {
     position: 'absolute', top: '50%', left: '50%', width: 118, height: 40, marginTop: -20, marginLeft: -59,
@@ -595,7 +643,7 @@ const styles = {
   },
   orbitLabel: {
     fontFamily: "'Space Mono', monospace", fontSize: 11, letterSpacing: 1.5, color: ORANGE,
-    background: 'rgba(217,106,50,0.1)', border: `1px solid ${ORANGE}55`, borderRadius: 100,
+    background: 'rgba(217,106,50,0.1)', border: `1px solid ${ORANGE}55`, borderRadius: 4,
     padding: '7px 14px', whiteSpace: 'nowrap',
   },
   orbitCenter: {
